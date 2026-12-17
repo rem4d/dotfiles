@@ -121,11 +121,17 @@ local function find_base_branch(dir)
 end
 
 -- Сравнивает коммиты ветки с общей точкой с main (или master).
-local function diff_base_branch()
+local function diff_base_branch(exclude)
   local dir = git_dir()
   for _, base in ipairs({ "refs/remotes/origin/main", "refs/heads/main", "refs/remotes/origin/master", "refs/heads/master" }) do
     if ref_exists(dir, base) then
-      vim.cmd("DiffviewOpen " .. base .. "...HEAD --imply-local=false")
+      local args = { base .. "...HEAD", "--imply-local=false" }
+      if exclude then
+        -- Diffview разрешает пути относительно cwd, а фильтр нужен для всего репозитория.
+        local root = vim.fs.root(dir, ".git") or dir
+        vim.list_extend(args, { "-C" .. root, "--", ":(exclude)" .. exclude })
+      end
+      require("diffview").open(args)
       return
     end
   end
@@ -274,6 +280,12 @@ vim.keymap.set(
   "dvo",
   diff_base_branch,
   { desc = "Diffview: коммиты текущей ветки относительно main/master" }
+)
+vim.keymap.set(
+  "n",
+  "dvf",
+  function() diff_base_branch("*.spec.ts") end,
+  { desc = "Diffview: как dvo, без *.spec.ts" }
 )
 vim.keymap.set(
   "n",
