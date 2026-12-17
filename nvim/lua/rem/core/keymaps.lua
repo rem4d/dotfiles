@@ -113,10 +113,31 @@ vim.keymap.set({ "n", "v" }, "<C-y>", '"+y') -- yank motion
 vim.keymap.set("n", "<C-p>", '"+p') -- paste after cursor
 vim.keymap.set("n", "<C-P>", '"+P') -- paste before cursor
 
--- Copy current file path with line number
--- map("n", "<leader>cp", ':let @+ = expand("%")<cr>')
-vim.keymap.set("n", "<leader>cp", function()
+local function current_file_path()
   local path = vim.fn.expand("%")
+  if not vim.startswith(path, "diffview://") then
+    if vim.bo.buftype ~= "" or path == "" then return path end
+    local root = vim.fs.root(0, ".git")
+    return root and vim.fs.relpath(root, vim.api.nvim_buf_get_name(0)) or path
+  end
+
+  local view = require("diffview.lib").get_current_view()
+  if not (view and view.cur_layout) then return end
+
+  for _, win in ipairs(view.cur_layout.windows) do
+    if win.id == vim.api.nvim_get_current_win() and win.file and win.file.absolute_path then
+      return vim.fn.fnamemodify(win.file.absolute_path, ":.")
+    end
+  end
+end
+
+-- Copy current file path with line number
+vim.keymap.set("n", "<leader>cp", function()
+  local path = current_file_path()
+  if not path then
+    vim.notify("Diffview: не удалось определить путь к файлу", vim.log.levels.WARN)
+    return
+  end
   local line = vim.fn.line(".")
   local result = path .. ":" .. line
   vim.fn.setreg("+", result)
