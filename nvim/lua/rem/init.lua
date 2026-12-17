@@ -232,7 +232,7 @@ require("oil").setup({
     autosave_changes = false, -- или true
   },
 })
-require("mini.statusline").setup()
+require("rem.plugins.statusline")
 
 vim.keymap.set("n", "ff", function() require("fff").find_files() end, { desc = "FFFind files" })
 vim.keymap.set("n", "fg", function() require("fff").live_grep() end, { desc = "live grep" })
