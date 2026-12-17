@@ -120,16 +120,16 @@ local function find_base_branch(dir)
   return nil
 end
 
--- Открывает diff против базовой ветки, пробуя master, затем main.
--- Если ни одной нет — сообщает через vim.notify.
+-- Сравнивает коммиты ветки с общей точкой с main (или master).
 local function diff_base_branch()
   local dir = git_dir()
-  local base = find_base_branch(dir)
-  if not base then
-    vim.notify("Diffview: не найдено ни master, ни main", vim.log.levels.ERROR)
-    return
+  for _, base in ipairs({ "refs/remotes/origin/main", "refs/heads/main", "refs/remotes/origin/master", "refs/heads/master" }) do
+    if ref_exists(dir, base) then
+      vim.cmd("DiffviewOpen " .. base .. "...HEAD --imply-local=false")
+      return
+    end
   end
-  vim.cmd("DiffviewOpen " .. base .. "...HEAD --imply-local")
+  vim.notify("Diffview: не найдена базовая ветка main или master", vim.log.levels.ERROR)
 end
 
 -- Фетчит базовую ветку и реф MR (refs/merge-requests/<iid>/head) в origin/mr/<iid>.
@@ -273,7 +273,7 @@ vim.keymap.set(
   "n",
   "dvo",
   diff_base_branch,
-  { desc = "Diffview против базовой ветки (master/main)" }
+  { desc = "Diffview: коммиты текущей ветки относительно main/master" }
 )
 vim.keymap.set(
   "n",
